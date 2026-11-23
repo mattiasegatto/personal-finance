@@ -1,4 +1,4 @@
-import type { financeQuery } from "@/lib/finance";
+import { accountGroup, type financeQuery } from "@/lib/finance";
 
 export type Finance = Awaited<ReturnType<NonNullable<typeof financeQuery.queryFn>>>;
 export type CurrencySummary = {
@@ -37,9 +37,10 @@ export function summarize(data: Finance, month: string): CurrencySummary[] {
     .filter((account) => !account.archived_at)
     .forEach((account) => {
       const total = get(account.currency);
-      if (account.type === "checking" || account.type === "card" || account.type === "cash") {
+      const group = accountGroup(account.type);
+      if (group === "liquidity") {
         total.liquidity += account.balance_cents;
-      } else if (account.type === "savings") {
+      } else if (group === "savings") {
         total.savings += account.balance_cents;
       }
     });

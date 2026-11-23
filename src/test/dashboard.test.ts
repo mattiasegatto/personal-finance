@@ -43,4 +43,25 @@ describe("summarize", () => {
     expect(eur?.expenses).toBe(70000);
     expect(eur?.netWorth).toBe(200000);
   });
+
+  it("conta la liquidità del conto titoli nella liquidità", () => {
+    // Decisione del 18/11/2026: il denaro non investito sul conto titoli è liquidità.
+    const withBroker = {
+      ...data,
+      accounts: [
+        ...data.accounts,
+        {
+          id: "broker",
+          type: "brokerage",
+          currency: "EUR",
+          archived_at: null,
+          balance_cents: 2000,
+        },
+      ],
+    } as unknown as Finance;
+    const [eur] = summarize(withBroker, "2026-11");
+    const [base] = summarize(data, "2026-11");
+    expect((eur?.liquidity ?? 0) - (base?.liquidity ?? 0)).toBe(2000);
+    expect((eur?.netWorth ?? 0) - (base?.netWorth ?? 0)).toBe(2000);
+  });
 });

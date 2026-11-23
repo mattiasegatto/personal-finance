@@ -148,3 +148,44 @@ describe("buildMovementList con trasferimenti", () => {
     );
   });
 });
+
+describe("buildMovementList con operazioni su investimenti", () => {
+  const trade = {
+    id: "trade-1",
+    account_id: "broker",
+    kind: "buy" as const,
+    investmentName: "ETF Mondo",
+    quantity: 2,
+    occurred_on: "2026-11-02",
+    created_at: "2026-11-02T10:00:00Z",
+    description: "Acquisto ETF Mondo",
+    amount_cents: 18000,
+  };
+
+  it("mostra acquisti e vendite senza contarli tra entrate e uscite", () => {
+    const rows = buildMovementList(transactions, transfers, categories, {}, [trade]);
+    expect(rows.map((r) => r.data.id)).toContain("trade-1");
+    expect(movementTotals(rows)).toEqual(
+      movementTotals(buildMovementList(transactions, transfers, categories)),
+    );
+  });
+
+  it("esclude le operazioni quando si filtra per categoria o direzione", () => {
+    const byDirection = buildMovementList(
+      transactions,
+      transfers,
+      categories,
+      { direction: "outflow" },
+      [trade],
+    );
+    expect(byDirection.map((r) => r.data.id)).not.toContain("trade-1");
+    const byAccount = buildMovementList(
+      transactions,
+      transfers,
+      categories,
+      { accountId: "broker" },
+      [trade],
+    );
+    expect(byAccount.map((r) => r.data.id)).toEqual(["trade-1"]);
+  });
+});

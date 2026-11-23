@@ -12,8 +12,21 @@ export const accountTypeLabel: Record<AccountType, string> = {
   savings: "Conto deposito",
   card: "Carta",
   cash: "Contanti",
+  brokerage: "Conto titoli",
   other: "Altro",
 };
+
+/**
+ * Classificazione dei conti nel patrimonio. La liquidità del conto titoli (non investita)
+ * conta come liquidità (decisione del 18/11/2026); i conti "Altro" restano esclusi.
+ */
+export function accountGroup(type: AccountType): "liquidity" | "savings" | null {
+  if (type === "checking" || type === "card" || type === "cash" || type === "brokerage") {
+    return "liquidity";
+  }
+  if (type === "savings") return "savings";
+  return null;
+}
 export const kindLabel: Record<CategoryKind, string> = { income: "Entrate", expense: "Spese" };
 
 /** Data corrente nel fuso locale, nel formato richiesto dai campi date (YYYY-MM-DD). */
@@ -94,7 +107,7 @@ export const financeQuery = queryOptions({
   queryKey: ["finance"],
   queryFn: async () => {
     const spaceId = await personalSpaceId();
-    const [a, b, c, t, tr, i, d] = await Promise.all([
+    const [a, b, c, t, tr, i, d, it] = await Promise.all([
       supabase.from("accounts").select("*").eq("space_id", spaceId).order("created_at"),
       supabase.from("account_balances").select("*").eq("space_id", spaceId),
       supabase.from("categories").select("*").eq("space_id", spaceId).order("name"),
@@ -114,8 +127,15 @@ export const financeQuery = queryOptions({
         .order("created_at", { ascending: false }),
       supabase.from("investments").select("*").eq("space_id", spaceId).order("name"),
       supabase.from("financial_debts").select("*").eq("space_id", spaceId).order("name"),
+      supabase
+        .from("investment_trades")
+        .select("*")
+        .eq("space_id", spaceId)
+        .is("deleted_at", null)
+        .order("seq", { ascending: false }),
     ]);
-    const err = a.error ?? b.error ?? c.error ?? t.error ?? tr.error ?? i.error ?? d.error;
+    const err =
+      a.error ?? b.error ?? c.error ?? t.error ?? tr.error ?? i.error ?? d.error ?? it.error;
     if (err) throw err;
     const bal = new Map((b.data ?? []).map((r) => [r.account_id, Number(r.balance_cents ?? 0)]));
     const categories = c.data ?? [];
@@ -158,6 +178,14 @@ export const financeQuery = queryOptions({
         invested_amount_cents: Number(x.invested_amount_cents),
         current_value_cents: Number(x.current_value_cents),
         quantity: x.quantity === null ? null : Number(x.quantity),
+      })),
+      trades: (it.data ?? []).map((x) => ({
+        ...x,
+        amount_cents: Number(x.amount_cents),
+        quantity: Number(x.quantity),
+        invested_delta_cents: Number(x.invested_delta_cents),
+        value_delta_cents: Number(x.value_delta_cents),
+        investmentName: (i.data ?? []).find((inv) => inv.id === x.investment_id)?.name ?? "—",
       })),
       debts: (d.data ?? []).map((x) => ({
         ...x,

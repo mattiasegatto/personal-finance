@@ -48,6 +48,9 @@ export const Route = createFileRoute("/_authenticated/investimenti")({
 type Data = Awaited<ReturnType<NonNullable<typeof financeQuery.queryFn>>>;
 type Investment = Data["investments"][number];
 type Debt = Data["debts"][number];
+type Trade = Data["trades"][number];
+type TradeKind = Trade["kind"];
+const quantityFmt = (n: number) => n.toLocaleString("it-IT", { maximumFractionDigits: 6 });
 const investmentLabels = {
   etf: "ETF",
   stock: "Azioni",
@@ -70,6 +73,14 @@ function Investments() {
   const [investmentEdit, setInvestmentEdit] = useState<Investment | null | "new">(null);
   const [debtEdit, setDebtEdit] = useState<Debt | null | "new">(null);
   const [showArchived, setShowArchived] = useState(false);
+  const [trade, setTrade] = useState<{ investment: Investment; kind: TradeKind } | null>(null);
+  // Only the most recent trade of each investment can be cancelled (trades arrive newest first).
+  const latestTradeIds = new Set(
+    data.investments
+      .map((inv) => data.trades.find((t) => t.investment_id === inv.id)?.id)
+      .filter((id): id is string => Boolean(id)),
+  );
+  const accName = (id: string) => data.accounts.find((a) => a.id === id)?.name ?? "—";
   const investments = data.investments.filter((x) => showArchived || !x.archived_at);
   const debts = data.debts.filter((x) => showArchived || !x.archived_at);
   const act = async (p: PromiseLike<{ error: unknown }>, message: string) => {
@@ -102,9 +113,9 @@ function Investments() {
         </Button>
       </PageHeader>
       <p className="mb-6 max-w-3xl text-sm text-muted-foreground">
-        Valori inseriti e aggiornati manualmente. Gli investimenti sono valorizzati al valore
-        corrente indicato; per i debiti si registra il capitale residuo. I movimenti bancari non
-        vengono creati automaticamente.
+        Acquisti e vendite si registrano da un conto titoli: aggiornano capitale, quote e valore
+        dell'investimento e il saldo del conto, senza contare come entrate o spese. Il valore
+        attuale si aggiorna a mano con "Modifica"; per i debiti si registra il capitale residuo.
       </p>
       <div className="mb-8 grid gap-3 sm:grid-cols-3">
         <Metric label="Capitale investito" value={eur(invested / 100)} />
@@ -149,7 +160,9 @@ function Investments() {
                       </div>
                     </td>
                     <td className="whitespace-nowrap px-4 py-3">{investmentLabels[x.type]}</td>
-                    <td className="px-4 py-3">{x.quantity ?? "—"}</td>
+                    <td className="px-4 py-3">
+                      {x.quantity === null ? "—" : quantityFmt(x.quantity)}
+                    </td>
                     <td className="whitespace-nowrap px-4 py-3">
                       {eur(x.invested_amount_cents / 100)}
                     </td>
@@ -158,7 +171,31 @@ function Investments() {
                     </td>
                     <td className="whitespace-nowrap px-4 py-3">{dateFull(x.valuation_date)}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-right">
-                      <Button size="sm" variant="outline" onClick={() => setInvestmentEdit(x)}>
+                      {!x.archived_at && (
+                        <>
+                          <Button
+                            size="sm"
+                            onClick={() => setTrade({ investment: x, kind: "buy" })}
+                          >
+                            Acquista
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="ml-1"
+                            disabled={!x.quantity}
+                            onClick={() => setTrade({ investment: x, kind: "sell" })}
+                          >
+                            Vendi
+                          </Button>
+                        </>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="ml-1"
+                        onClick={() => setInvestmentEdit(x)}
+                      >
                         Modifica
                       </Button>
                       <Button
@@ -186,6 +223,83 @@ function Investments() {
           </div>
         )}
       </section>
+      {data.trades.length > 0 && (
+        <section className="mb-8">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-xl font-semibold">Operazioni</h2>
+            <span className="text-sm text-muted-foreground">{data.trades.length} operazioni</span>
+          </div>
+          <div className="overflow-x-auto rounded-xl border bg-card">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/50 text-left">
+                <tr>
+                  {["Data", "Operazione", "Quote", "Importo", "Conto", "Plus/minusvalenza", ""].map(
+                    (x) => (
+                      <th key={x} className="whitespace-nowrap px-4 py-3 font-medium">
+                        {x}
+                      </th>
+                    ),
+                  )}
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {data.trades.map((t) => {
+                  const gain = t.kind === "sell" ? t.amount_cents - t.invested_delta_cents : null;
+                  return (
+                    <tr key={t.id}>
+                      <td className="whitespace-nowrap px-4 py-3">{dateFull(t.occurred_on)}</td>
+                      <td className="px-4 py-3">
+                        <div className="font-medium">
+                          {t.kind === "buy" ? "Acquisto" : "Vendita"} · {t.investmentName}
+                        </div>
+                        {t.description && (
+                          <div className="text-xs text-muted-foreground">{t.description}</div>
+                        )}
+                      </td>
+                      <td className="px-4 py-3">{quantityFmt(t.quantity)}</td>
+                      <td className="whitespace-nowrap px-4 py-3">
+                        {t.kind === "buy" ? "−" : "+"}
+                        {eur(t.amount_cents / 100)}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3">{accName(t.account_id)}</td>
+                      <td className="whitespace-nowrap px-4 py-3">
+                        {gain === null ? "—" : `${gain >= 0 ? "+" : ""}${eur(gain / 100)}`}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 text-right">
+                        {latestTradeIds.has(t.id) && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="text-destructive"
+                            onClick={() => {
+                              if (
+                                !confirm(
+                                  `Annullare questa operazione? Il movimento sul conto titoli viene stornato e capitale, quote e valore di "${t.investmentName}" tornano ai valori precedenti.`,
+                                )
+                              )
+                                return;
+                              void act(
+                                supabase.rpc("delete_investment_trade", { _trade: t.id }),
+                                "Operazione annullata",
+                              );
+                            }}
+                          >
+                            Annulla operazione
+                          </Button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            La plusvalenza è la differenza tra il ricavato e il capitale ceduto. Si può annullare
+            solo l&apos;ultima operazione di ciascun investimento.
+          </p>
+        </section>
+      )}
       <section>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-xl font-semibold">Debiti finanziari</h2>
@@ -277,6 +391,18 @@ function Investments() {
           onSaved={refresh}
         />
       )}
+      {trade && (
+        <TradeDialog
+          investment={trade.investment}
+          kind={trade.kind}
+          accounts={data.accounts.filter(
+            (a) =>
+              a.type === "brokerage" && !a.archived_at && a.currency === trade.investment.currency,
+          )}
+          onClose={() => setTrade(null)}
+          onSaved={refresh}
+        />
+      )}
       {debtEdit !== null && (
         <DebtDialog
           item={debtEdit === "new" ? null : debtEdit}
@@ -286,6 +412,157 @@ function Investments() {
         />
       )}
     </div>
+  );
+}
+function TradeDialog({
+  investment,
+  kind,
+  accounts,
+  onClose,
+  onSaved,
+}: {
+  investment: Investment;
+  kind: TradeKind;
+  accounts: Data["accounts"];
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [date, setDate] = useState(localDateISO());
+  const [accountId, setAccountId] = useState(
+    investment.account_id && accounts.some((a) => a.id === investment.account_id)
+      ? investment.account_id
+      : (accounts[0]?.id ?? ""),
+  );
+  const [amount, setAmount] = useState("");
+  const [quantity, setQuantity] = useState("");
+  const [description, setDescription] = useState("");
+  const [busy, setBusy] = useState(false);
+  const held = investment.quantity ?? 0;
+  const lockedAccount = Boolean(investment.account_id);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    const cents = parseCents(amount);
+    const q = Number(quantity.trim().replace(/\./g, "").replace(",", "."));
+    if (!accountId) return void toast.error("Scegli un conto titoli.");
+    if (cents === null || cents <= 0) return void toast.error("Importo non valido.");
+    if (!Number.isFinite(q) || q <= 0) return void toast.error("Numero di quote non valido.");
+    if (kind === "sell" && q > held)
+      return void toast.error(`Puoi vendere al massimo ${quantityFmt(held)} quote.`);
+    setBusy(true);
+    const { error } = await supabase.rpc("record_investment_trade", {
+      _investment: investment.id,
+      _account: accountId,
+      _kind: kind,
+      _amount_cents: cents,
+      _quantity: q,
+      _occurred_on: date,
+      ...(description.trim() && { _description: description.trim() }),
+    });
+    setBusy(false);
+    if (error) return void toast.error(errMsg(error));
+    toast.success(kind === "buy" ? "Acquisto registrato" : "Vendita registrata");
+    onSaved();
+    onClose();
+  };
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>
+            {kind === "buy" ? "Acquisto" : "Vendita"} · {investment.name}
+          </DialogTitle>
+        </DialogHeader>
+        {accounts.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Serve un conto titoli attivo in {investment.currency}. Crealo in &quot;Conti e
+            carte&quot; con tipologia &quot;Conto titoli&quot;, poi trasferisci il denaro dal conto
+            corrente.
+          </p>
+        ) : (
+          <form onSubmit={submit} className="grid gap-4">
+            <p className="text-sm text-muted-foreground">
+              {kind === "buy"
+                ? "L'importo esce dal conto titoli e diventa capitale investito: non è una spesa."
+                : `L'importo incassato entra nel conto titoli. Capitale e valore scendono in proporzione alle quote vendute (ne possiedi ${quantityFmt(held)}).`}
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-2">
+                <Label htmlFor="trade-date">Data</Label>
+                <Input
+                  id="trade-date"
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label>Conto titoli</Label>
+                <Select value={accountId} onValueChange={setAccountId} disabled={lockedAccount}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Scegli il conto" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {accounts.map((a) => (
+                      <SelectItem key={a.id} value={a.id}>
+                        {a.name} · {eur(a.balance_cents / 100)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="trade-amount">
+                  {kind === "buy" ? "Importo investito" : "Importo incassato"}
+                </Label>
+                <Input
+                  id="trade-amount"
+                  inputMode="decimal"
+                  placeholder="0,00"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="trade-quantity">Quote</Label>
+                <Input
+                  id="trade-quantity"
+                  inputMode="decimal"
+                  placeholder="0"
+                  value={quantity}
+                  onChange={(e) => setQuantity(e.target.value)}
+                  required
+                />
+              </div>
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="trade-description">Descrizione (facoltativa)</Label>
+              <Input
+                id="trade-description"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                maxLength={200}
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Eventuali commissioni vanno registrate come spesa in Movimenti (Tasse e oneri
+              finanziari › Commissioni bancarie).
+            </p>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={onClose}>
+                Chiudi
+              </Button>
+              <Button type="submit" disabled={busy}>
+                {kind === "buy" ? "Registra acquisto" : "Registra vendita"}
+              </Button>
+            </DialogFooter>
+          </form>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
 function Metric({ label, value }: { label: string; value: string }) {

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { financeQuery, errMsg } from "@/lib/finance";
+import { accountGroup, financeQuery, errMsg } from "@/lib/finance";
 import { eur } from "@/lib/domain";
 import { PageHeader } from "@/components/page";
 
@@ -51,9 +51,9 @@ function NetWorth() {
   data.accounts
     .filter((a) => !a.archived_at)
     .forEach((a) => {
-      if (a.type === "checking" || a.type === "card" || a.type === "cash")
-        get(a.currency).liquidity += a.balance_cents;
-      else if (a.type === "savings") get(a.currency).savings += a.balance_cents;
+      const group = accountGroup(a.type);
+      if (group === "liquidity") get(a.currency).liquidity += a.balance_cents;
+      else if (group === "savings") get(a.currency).savings += a.balance_cents;
     });
   data.investments
     .filter((x) => !x.archived_at)
@@ -90,7 +90,7 @@ function NetWorth() {
                 <div className="grid gap-4 p-5 sm:grid-cols-2">
                   <Amount
                     label="Liquidità"
-                    detail="Conti correnti, carte e contanti"
+                    detail="Conti correnti, carte, contanti e liquidità del conto titoli"
                     value={x.liquidity}
                     currency={x.currency}
                   />

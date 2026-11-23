@@ -1,10 +1,25 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-  __InternalSupabase: {
-    PostgrestVersion: "14.18";
+  graphql_public: {
+    Tables: {
+      [_ in never]: never;
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      graphql: {
+        Args: { extensions?: Json; operationName?: string; query?: string; variables?: Json };
+        Returns: Json;
+      };
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
   };
   public: {
     Tables: {
@@ -21,6 +36,7 @@ export type Database = {
           type: Database["public"]["Enums"]["account_type"];
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           archived_at?: string | null;
           created_at?: string;
@@ -66,6 +82,7 @@ export type Database = {
           space_id: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           archived_at?: string | null;
           created_at?: string;
@@ -103,64 +120,93 @@ export type Database = {
           },
         ];
       };
-      investments: {
+      deadlines: {
         Row: {
-          archived_at: string | null;
+          account_id: string;
+          amount_cents: number;
+          category_id: string;
+          completed_at: string | null;
           created_at: string;
           created_by: string;
-          currency: string;
-          current_value_cents: number;
+          direction: Database["public"]["Enums"]["tx_direction"];
+          due_on: string;
           id: string;
-          invested_amount_cents: number;
-          name: string;
           notes: string | null;
-          quantity: number | null;
           space_id: string;
-          ticker: string | null;
-          type: Database["public"]["Enums"]["investment_type"];
+          status: Database["public"]["Enums"]["deadline_status"];
+          title: string;
+          transaction_id: string | null;
           updated_at: string;
-          valuation_date: string;
         };
+        ComputedFields: never;
         Insert: {
-          archived_at?: string | null;
+          account_id: string;
+          amount_cents: number;
+          category_id: string;
+          completed_at?: string | null;
           created_at?: string;
           created_by?: string;
-          currency?: string;
-          current_value_cents: number;
+          direction: Database["public"]["Enums"]["tx_direction"];
+          due_on: string;
           id?: string;
-          invested_amount_cents?: number;
-          name: string;
           notes?: string | null;
-          quantity?: number | null;
           space_id: string;
-          ticker?: string | null;
-          type?: Database["public"]["Enums"]["investment_type"];
+          status?: Database["public"]["Enums"]["deadline_status"];
+          title: string;
+          transaction_id?: string | null;
           updated_at?: string;
-          valuation_date?: string;
         };
         Update: {
-          archived_at?: string | null;
+          account_id?: string;
+          amount_cents?: number;
+          category_id?: string;
+          completed_at?: string | null;
           created_at?: string;
           created_by?: string;
-          currency?: string;
-          current_value_cents?: number;
+          direction?: Database["public"]["Enums"]["tx_direction"];
+          due_on?: string;
           id?: string;
-          invested_amount_cents?: number;
-          name?: string;
           notes?: string | null;
-          quantity?: number | null;
           space_id?: string;
-          ticker?: string | null;
-          type?: Database["public"]["Enums"]["investment_type"];
+          status?: Database["public"]["Enums"]["deadline_status"];
+          title?: string;
+          transaction_id?: string | null;
           updated_at?: string;
-          valuation_date?: string;
         };
         Relationships: [
           {
-            foreignKeyName: "investments_space_id_fkey";
+            foreignKeyName: "deadlines_account_id_fkey";
+            columns: ["account_id"];
+            isOneToOne: false;
+            referencedRelation: "account_balances";
+            referencedColumns: ["account_id"];
+          },
+          {
+            foreignKeyName: "deadlines_account_id_fkey";
+            columns: ["account_id"];
+            isOneToOne: false;
+            referencedRelation: "accounts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "deadlines_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "categories";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "deadlines_space_id_fkey";
             columns: ["space_id"];
             isOneToOne: false;
             referencedRelation: "spaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "deadlines_transaction_id_fkey";
+            columns: ["transaction_id"];
+            isOneToOne: false;
+            referencedRelation: "transactions";
             referencedColumns: ["id"];
           },
         ];
@@ -185,6 +231,7 @@ export type Database = {
           type: Database["public"]["Enums"]["debt_type"];
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           annual_interest_rate?: number | null;
           archived_at?: string | null;
@@ -233,6 +280,183 @@ export type Database = {
           },
         ];
       };
+      investment_trades: {
+        Row: {
+          account_id: string;
+          amount_cents: number;
+          created_at: string;
+          created_by: string;
+          deleted_at: string | null;
+          description: string | null;
+          id: string;
+          invested_delta_cents: number;
+          investment_id: string;
+          kind: Database["public"]["Enums"]["investment_trade_kind"];
+          occurred_on: string;
+          quantity: number;
+          seq: number;
+          space_id: string;
+          transaction_id: string;
+          updated_at: string;
+          value_delta_cents: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id: string;
+          amount_cents: number;
+          created_at?: string;
+          created_by?: string;
+          deleted_at?: string | null;
+          description?: string | null;
+          id?: string;
+          invested_delta_cents: number;
+          investment_id: string;
+          kind: Database["public"]["Enums"]["investment_trade_kind"];
+          occurred_on: string;
+          quantity: number;
+          seq?: never;
+          space_id: string;
+          transaction_id: string;
+          updated_at?: string;
+          value_delta_cents: number;
+        };
+        Update: {
+          account_id?: string;
+          amount_cents?: number;
+          created_at?: string;
+          created_by?: string;
+          deleted_at?: string | null;
+          description?: string | null;
+          id?: string;
+          invested_delta_cents?: number;
+          investment_id?: string;
+          kind?: Database["public"]["Enums"]["investment_trade_kind"];
+          occurred_on?: string;
+          quantity?: number;
+          seq?: never;
+          space_id?: string;
+          transaction_id?: string;
+          updated_at?: string;
+          value_delta_cents?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "investment_trades_account_id_fkey";
+            columns: ["account_id"];
+            isOneToOne: false;
+            referencedRelation: "account_balances";
+            referencedColumns: ["account_id"];
+          },
+          {
+            foreignKeyName: "investment_trades_account_id_fkey";
+            columns: ["account_id"];
+            isOneToOne: false;
+            referencedRelation: "accounts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "investment_trades_investment_id_fkey";
+            columns: ["investment_id"];
+            isOneToOne: false;
+            referencedRelation: "investments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "investment_trades_space_id_fkey";
+            columns: ["space_id"];
+            isOneToOne: false;
+            referencedRelation: "spaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "investment_trades_transaction_id_fkey";
+            columns: ["transaction_id"];
+            isOneToOne: true;
+            referencedRelation: "transactions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      investments: {
+        Row: {
+          account_id: string | null;
+          archived_at: string | null;
+          created_at: string;
+          created_by: string;
+          currency: string;
+          current_value_cents: number;
+          id: string;
+          invested_amount_cents: number;
+          name: string;
+          notes: string | null;
+          quantity: number | null;
+          space_id: string;
+          ticker: string | null;
+          type: Database["public"]["Enums"]["investment_type"];
+          updated_at: string;
+          valuation_date: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id?: string | null;
+          archived_at?: string | null;
+          created_at?: string;
+          created_by?: string;
+          currency?: string;
+          current_value_cents: number;
+          id?: string;
+          invested_amount_cents?: number;
+          name: string;
+          notes?: string | null;
+          quantity?: number | null;
+          space_id: string;
+          ticker?: string | null;
+          type?: Database["public"]["Enums"]["investment_type"];
+          updated_at?: string;
+          valuation_date?: string;
+        };
+        Update: {
+          account_id?: string | null;
+          archived_at?: string | null;
+          created_at?: string;
+          created_by?: string;
+          currency?: string;
+          current_value_cents?: number;
+          id?: string;
+          invested_amount_cents?: number;
+          name?: string;
+          notes?: string | null;
+          quantity?: number | null;
+          space_id?: string;
+          ticker?: string | null;
+          type?: Database["public"]["Enums"]["investment_type"];
+          updated_at?: string;
+          valuation_date?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "investments_account_id_fkey";
+            columns: ["account_id"];
+            isOneToOne: false;
+            referencedRelation: "account_balances";
+            referencedColumns: ["account_id"];
+          },
+          {
+            foreignKeyName: "investments_account_id_fkey";
+            columns: ["account_id"];
+            isOneToOne: false;
+            referencedRelation: "accounts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "investments_space_id_fkey";
+            columns: ["space_id"];
+            isOneToOne: false;
+            referencedRelation: "spaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           created_at: string;
@@ -240,6 +464,7 @@ export type Database = {
           id: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           display_name?: string;
@@ -254,6 +479,273 @@ export type Database = {
         };
         Relationships: [];
       };
+      recurring_items: {
+        Row: {
+          account_id: string;
+          active: boolean;
+          amount_cents: number;
+          category_id: string;
+          created_at: string;
+          created_by: string;
+          description: string;
+          direction: Database["public"]["Enums"]["tx_direction"];
+          end_on: string | null;
+          frequency: Database["public"]["Enums"]["recurrence_frequency"];
+          id: string;
+          next_due_on: string;
+          space_id: string;
+          start_on: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id: string;
+          active?: boolean;
+          amount_cents: number;
+          category_id: string;
+          created_at?: string;
+          created_by?: string;
+          description: string;
+          direction: Database["public"]["Enums"]["tx_direction"];
+          end_on?: string | null;
+          frequency: Database["public"]["Enums"]["recurrence_frequency"];
+          id?: string;
+          next_due_on: string;
+          space_id: string;
+          start_on: string;
+          updated_at?: string;
+        };
+        Update: {
+          account_id?: string;
+          active?: boolean;
+          amount_cents?: number;
+          category_id?: string;
+          created_at?: string;
+          created_by?: string;
+          description?: string;
+          direction?: Database["public"]["Enums"]["tx_direction"];
+          end_on?: string | null;
+          frequency?: Database["public"]["Enums"]["recurrence_frequency"];
+          id?: string;
+          next_due_on?: string;
+          space_id?: string;
+          start_on?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "recurring_items_account_id_fkey";
+            columns: ["account_id"];
+            isOneToOne: false;
+            referencedRelation: "account_balances";
+            referencedColumns: ["account_id"];
+          },
+          {
+            foreignKeyName: "recurring_items_account_id_fkey";
+            columns: ["account_id"];
+            isOneToOne: false;
+            referencedRelation: "accounts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "recurring_items_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "categories";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "recurring_items_space_id_fkey";
+            columns: ["space_id"];
+            isOneToOne: false;
+            referencedRelation: "spaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      shared_expense_shares: {
+        Row: {
+          amount_cents: number;
+          expense_id: string;
+          member_user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          expense_id: string;
+          member_user_id: string;
+        };
+        Update: {
+          amount_cents?: number;
+          expense_id?: string;
+          member_user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "shared_expense_shares_expense_id_fkey";
+            columns: ["expense_id"];
+            isOneToOne: false;
+            referencedRelation: "shared_expenses";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      shared_expenses: {
+        Row: {
+          amount_cents: number;
+          category_id: string;
+          created_at: string;
+          created_by: string;
+          deleted_at: string | null;
+          description: string;
+          id: string;
+          linked_transaction_id: string | null;
+          occurred_on: string;
+          paid_by_user_id: string;
+          space_id: string;
+          split_mode: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          category_id: string;
+          created_at?: string;
+          created_by?: string;
+          deleted_at?: string | null;
+          description: string;
+          id?: string;
+          linked_transaction_id?: string | null;
+          occurred_on: string;
+          paid_by_user_id: string;
+          space_id: string;
+          split_mode?: string;
+          updated_at?: string;
+        };
+        Update: {
+          amount_cents?: number;
+          category_id?: string;
+          created_at?: string;
+          created_by?: string;
+          deleted_at?: string | null;
+          description?: string;
+          id?: string;
+          linked_transaction_id?: string | null;
+          occurred_on?: string;
+          paid_by_user_id?: string;
+          space_id?: string;
+          split_mode?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "shared_expenses_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "categories";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "shared_expenses_linked_transaction_id_fkey";
+            columns: ["linked_transaction_id"];
+            isOneToOne: false;
+            referencedRelation: "transactions";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "shared_expenses_payer_membership_fk";
+            columns: ["space_id", "paid_by_user_id"];
+            isOneToOne: false;
+            referencedRelation: "space_memberships";
+            referencedColumns: ["space_id", "user_id"];
+          },
+          {
+            foreignKeyName: "shared_expenses_space_id_fkey";
+            columns: ["space_id"];
+            isOneToOne: false;
+            referencedRelation: "spaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      shared_settlements: {
+        Row: {
+          amount_cents: number;
+          created_at: string;
+          created_by: string;
+          deleted_at: string | null;
+          from_user_id: string;
+          id: string;
+          kind: string;
+          linked_transaction_id: string | null;
+          note: string | null;
+          occurred_on: string;
+          space_id: string;
+          to_user_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          created_at?: string;
+          created_by?: string;
+          deleted_at?: string | null;
+          from_user_id: string;
+          id?: string;
+          kind?: string;
+          linked_transaction_id?: string | null;
+          note?: string | null;
+          occurred_on: string;
+          space_id: string;
+          to_user_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          amount_cents?: number;
+          created_at?: string;
+          created_by?: string;
+          deleted_at?: string | null;
+          from_user_id?: string;
+          id?: string;
+          kind?: string;
+          linked_transaction_id?: string | null;
+          note?: string | null;
+          occurred_on?: string;
+          space_id?: string;
+          to_user_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "shared_settlements_linked_transaction_id_fkey";
+            columns: ["linked_transaction_id"];
+            isOneToOne: false;
+            referencedRelation: "transactions";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "shared_settlements_space_id_fkey";
+            columns: ["space_id"];
+            isOneToOne: false;
+            referencedRelation: "spaces";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "shared_settlements_space_id_from_user_id_fkey";
+            columns: ["space_id", "from_user_id"];
+            isOneToOne: false;
+            referencedRelation: "space_memberships";
+            referencedColumns: ["space_id", "user_id"];
+          },
+          {
+            foreignKeyName: "shared_settlements_space_id_to_user_id_fkey";
+            columns: ["space_id", "to_user_id"];
+            isOneToOne: false;
+            referencedRelation: "space_memberships";
+            referencedColumns: ["space_id", "user_id"];
+          },
+        ];
+      };
       space_invitations: {
         Row: {
           created_at: string;
@@ -264,6 +756,7 @@ export type Database = {
           space_id: string;
           status: Database["public"]["Enums"]["invitation_status"];
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           email: string;
@@ -299,6 +792,7 @@ export type Database = {
           space_id: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           role: Database["public"]["Enums"]["space_role"];
@@ -331,6 +825,7 @@ export type Database = {
           name: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           archived_at?: string | null;
           created_at?: string;
@@ -351,102 +846,6 @@ export type Database = {
         };
         Relationships: [];
       };
-      transfers: {
-        Row: {
-          amount_cents: number;
-          created_at: string;
-          created_by: string;
-          deleted_at: string | null;
-          description: string | null;
-          destination_account_id: string;
-          destination_transaction_id: string | null;
-          id: string;
-          occurred_on: string;
-          source_account_id: string;
-          source_transaction_id: string | null;
-          space_id: string;
-          updated_at: string;
-        };
-        Insert: {
-          amount_cents: number;
-          created_at?: string;
-          created_by?: string;
-          deleted_at?: string | null;
-          description?: string | null;
-          destination_account_id: string;
-          destination_transaction_id?: string | null;
-          id?: string;
-          occurred_on: string;
-          source_account_id: string;
-          source_transaction_id?: string | null;
-          space_id: string;
-          updated_at?: string;
-        };
-        Update: {
-          amount_cents?: number;
-          created_at?: string;
-          created_by?: string;
-          deleted_at?: string | null;
-          description?: string | null;
-          destination_account_id?: string;
-          destination_transaction_id?: string | null;
-          id?: string;
-          occurred_on?: string;
-          source_account_id?: string;
-          source_transaction_id?: string | null;
-          space_id?: string;
-          updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "transfers_destination_account_id_fkey";
-            columns: ["destination_account_id"];
-            isOneToOne: false;
-            referencedRelation: "accounts";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "transfers_source_account_id_fkey";
-            columns: ["source_account_id"];
-            isOneToOne: false;
-            referencedRelation: "accounts";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "transfers_space_id_fkey";
-            columns: ["space_id"];
-            isOneToOne: false;
-            referencedRelation: "spaces";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      transfer_transaction_links: {
-        Row: { created_at: string; role: string; transaction_id: string; transfer_id: string };
-        Insert: { created_at?: string; role: string; transaction_id: string; transfer_id: string };
-        Update: {
-          created_at?: string;
-          role?: string;
-          transaction_id?: string;
-          transfer_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "transfer_transaction_links_transfer_id_fkey";
-            columns: ["transfer_id"];
-            isOneToOne: false;
-            referencedRelation: "transfers";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "transfer_transaction_links_transaction_id_fkey";
-            columns: ["transaction_id"];
-            isOneToOne: true;
-            referencedRelation: "transactions";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
       transaction_revisions: {
         Row: {
           action: string;
@@ -458,6 +857,7 @@ export type Database = {
           space_id: string;
           transaction_id: string;
         };
+        ComputedFields: never;
         Insert: {
           action: string;
           changed_at?: string;
@@ -504,10 +904,11 @@ export type Database = {
           space_id: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           account_id: string;
           amount_cents: number;
-          category_id: string;
+          category_id?: string | null;
           created_at?: string;
           created_by?: string;
           deleted_at?: string | null;
@@ -565,229 +966,135 @@ export type Database = {
           },
         ];
       };
-
-      shared_expenses: {
+      transfer_transaction_links: {
         Row: {
-          id: string;
-          space_id: string;
-          occurred_on: string;
-          description: string;
-          category_id: string;
-          amount_cents: number;
-          paid_by_user_id: string;
-          split_mode: string;
-          linked_transaction_id: string | null;
-          deleted_at: string | null;
-          created_by: string;
           created_at: string;
-          updated_at: string;
+          role: string;
+          transaction_id: string;
+          transfer_id: string;
         };
+        ComputedFields: never;
         Insert: {
-          id?: string;
-          space_id: string;
-          occurred_on: string;
-          description: string;
-          category_id: string;
-          amount_cents: number;
-          paid_by_user_id: string;
-          split_mode?: string;
-          linked_transaction_id?: string | null;
-          deleted_at?: string | null;
-          created_by?: string;
           created_at?: string;
-          updated_at?: string;
+          role: string;
+          transaction_id: string;
+          transfer_id: string;
         };
         Update: {
-          id?: string;
-          space_id?: string;
-          occurred_on?: string;
-          description?: string;
-          category_id?: string;
-          amount_cents?: number;
-          paid_by_user_id?: string;
-          split_mode?: string;
-          linked_transaction_id?: string | null;
-          deleted_at?: string | null;
-          created_by?: string;
           created_at?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
-      shared_expense_shares: {
-        Row: { expense_id: string; member_user_id: string; amount_cents: number };
-        Insert: { expense_id: string; member_user_id: string; amount_cents: number };
-        Update: { expense_id?: string; member_user_id?: string; amount_cents?: number };
-        Relationships: [];
-      };
-      shared_settlements: {
-        Row: {
-          id: string;
-          space_id: string;
-          occurred_on: string;
-          from_user_id: string;
-          to_user_id: string;
-          amount_cents: number;
-          kind: string;
-          note: string | null;
-          linked_transaction_id: string | null;
-          deleted_at: string | null;
-          created_by: string;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          id?: string;
-          space_id: string;
-          occurred_on: string;
-          from_user_id: string;
-          to_user_id: string;
-          amount_cents: number;
-          kind?: string;
-          note?: string | null;
-          linked_transaction_id?: string | null;
-          deleted_at?: string | null;
-          created_by?: string;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Update: {
-          id?: string;
-          space_id?: string;
-          occurred_on?: string;
-          from_user_id?: string;
-          to_user_id?: string;
-          amount_cents?: number;
-          kind?: string;
-          note?: string | null;
-          linked_transaction_id?: string | null;
-          deleted_at?: string | null;
-          created_by?: string;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
-    };
-    recurring_items: {
-      Row: {
-        id: string;
-        space_id: string;
-        account_id: string;
-        category_id: string;
-        direction: Database["public"]["Enums"]["tx_direction"];
-        amount_cents: number;
-        description: string;
-        frequency: Database["public"]["Enums"]["recurrence_frequency"];
-        start_on: string;
-        next_due_on: string;
-        end_on: string | null;
-        active: boolean;
-        created_by: string;
-        created_at: string;
-        updated_at: string;
-      };
-      Insert: {
-        id?: string;
-        space_id: string;
-        account_id: string;
-        category_id: string;
-        direction: Database["public"]["Enums"]["tx_direction"];
-        amount_cents: number;
-        description: string;
-        frequency: Database["public"]["Enums"]["recurrence_frequency"];
-        start_on: string;
-        next_due_on: string;
-        end_on?: string | null;
-        active?: boolean;
-        created_by?: string;
-        created_at?: string;
-        updated_at?: string;
-      };
-      Update: {
-        id?: string;
-        space_id?: string;
-        account_id?: string;
-        category_id?: string;
-        direction?: Database["public"]["Enums"]["tx_direction"];
-        amount_cents?: number;
-        description?: string;
-        frequency?: Database["public"]["Enums"]["recurrence_frequency"];
-        start_on?: string;
-        next_due_on?: string;
-        end_on?: string | null;
-        active?: boolean;
-        created_by?: string;
-        created_at?: string;
-        updated_at?: string;
-      };
-      Relationships: [];
-    };
-    deadlines: {
-      Row: {
-        id: string;
-        space_id: string;
-        account_id: string;
-        category_id: string;
-        direction: Database["public"]["Enums"]["tx_direction"];
-        amount_cents: number;
-        title: string;
-        due_on: string;
-        notes: string | null;
-        status: Database["public"]["Enums"]["deadline_status"];
-        transaction_id: string | null;
-        created_by: string;
-        created_at: string;
-        updated_at: string;
-        completed_at: string | null;
-      };
-      Insert: {
-        id?: string;
-        space_id: string;
-        account_id: string;
-        category_id: string;
-        direction: Database["public"]["Enums"]["tx_direction"];
-        amount_cents: number;
-        title: string;
-        due_on: string;
-        notes?: string | null;
-        status?: Database["public"]["Enums"]["deadline_status"];
-        transaction_id?: string | null;
-        created_by?: string;
-        created_at?: string;
-        updated_at?: string;
-        completed_at?: string | null;
-      };
-      Update: {
-        id?: string;
-        space_id?: string;
-        account_id?: string;
-        category_id?: string;
-        direction?: Database["public"]["Enums"]["tx_direction"];
-        amount_cents?: number;
-        title?: string;
-        due_on?: string;
-        notes?: string | null;
-        status?: Database["public"]["Enums"]["deadline_status"];
-        transaction_id?: string | null;
-        created_by?: string;
-        created_at?: string;
-        updated_at?: string;
-        completed_at?: string | null;
-      };
-      Relationships: [];
-    };
-    Views: {
-      net_worth_totals: {
-        Row: {
-          amount_cents: number | null;
-          component: string | null;
-          currency: string | null;
-          space_id: string | null;
+          role?: string;
+          transaction_id?: string;
+          transfer_id?: string;
         };
         Relationships: [
           {
-            foreignKeyName: "investments_space_id_fkey";
+            foreignKeyName: "transfer_transaction_links_transaction_id_fkey";
+            columns: ["transaction_id"];
+            isOneToOne: true;
+            referencedRelation: "transactions";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "transfer_transaction_links_transfer_id_fkey";
+            columns: ["transfer_id"];
+            isOneToOne: false;
+            referencedRelation: "transfers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      transfers: {
+        Row: {
+          amount_cents: number;
+          created_at: string;
+          created_by: string;
+          deleted_at: string | null;
+          description: string | null;
+          destination_account_id: string;
+          destination_transaction_id: string | null;
+          id: string;
+          occurred_on: string;
+          source_account_id: string;
+          source_transaction_id: string | null;
+          space_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_cents: number;
+          created_at?: string;
+          created_by?: string;
+          deleted_at?: string | null;
+          description?: string | null;
+          destination_account_id: string;
+          destination_transaction_id?: string | null;
+          id?: string;
+          occurred_on: string;
+          source_account_id: string;
+          source_transaction_id?: string | null;
+          space_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          amount_cents?: number;
+          created_at?: string;
+          created_by?: string;
+          deleted_at?: string | null;
+          description?: string | null;
+          destination_account_id?: string;
+          destination_transaction_id?: string | null;
+          id?: string;
+          occurred_on?: string;
+          source_account_id?: string;
+          source_transaction_id?: string | null;
+          space_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "transfers_destination_account_id_fkey";
+            columns: ["destination_account_id"];
+            isOneToOne: false;
+            referencedRelation: "account_balances";
+            referencedColumns: ["account_id"];
+          },
+          {
+            foreignKeyName: "transfers_destination_account_id_fkey";
+            columns: ["destination_account_id"];
+            isOneToOne: false;
+            referencedRelation: "accounts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "transfers_destination_transaction_id_fkey";
+            columns: ["destination_transaction_id"];
+            isOneToOne: false;
+            referencedRelation: "transactions";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "transfers_source_account_id_fkey";
+            columns: ["source_account_id"];
+            isOneToOne: false;
+            referencedRelation: "account_balances";
+            referencedColumns: ["account_id"];
+          },
+          {
+            foreignKeyName: "transfers_source_account_id_fkey";
+            columns: ["source_account_id"];
+            isOneToOne: false;
+            referencedRelation: "accounts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "transfers_source_transaction_id_fkey";
+            columns: ["source_transaction_id"];
+            isOneToOne: false;
+            referencedRelation: "transactions";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "transfers_space_id_fkey";
             columns: ["space_id"];
             isOneToOne: false;
             referencedRelation: "spaces";
@@ -795,12 +1102,15 @@ export type Database = {
           },
         ];
       };
+    };
+    Views: {
       account_balances: {
         Row: {
-          account_id: string | null;
+          account_id: string;
           balance_cents: number | null;
-          space_id: string | null;
+          space_id: string;
         };
+        ComputedFields: never;
         Relationships: [
           {
             foreignKeyName: "accounts_space_id_fkey";
@@ -811,86 +1121,44 @@ export type Database = {
           },
         ];
       };
+      net_worth_totals: {
+        Row: {
+          amount_cents: number | null;
+          component: string | null;
+          currency: string | null;
+          space_id: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
     };
     Functions: {
-      next_recurring_date: {
-        Args: {
-          _start: string;
-          _current: string;
-          _frequency: Database["public"]["Enums"]["recurrence_frequency"];
-        };
-        Returns: string;
-      };
-      advance_recurring_due: { Args: { _id: string; _expected_due: string }; Returns: string };
-      confirm_recurring_item: { Args: { _id: string; _expected_due: string }; Returns: string };
-      complete_deadline: { Args: { _id: string }; Returns: string };
-      cancel_deadline: { Args: { _id: string }; Returns: undefined };
-      save_shared_expense: {
-        Args: {
-          _id: string | null;
-          _space_id: string;
-          _occurred_on: string;
-          _description: string;
-          _category_id: string;
-          _amount_cents: number;
-          _paid_by_user_id: string;
-          _split_mode: string;
-          _shares: Json;
-          _linked_transaction_id?: string | null;
-        };
-        Returns: string;
-      };
-      save_shared_settlement: {
-        Args: {
-          _id: string | null;
-          _space_id: string;
-          _occurred_on: string;
-          _from_user_id: string;
-          _to_user_id: string;
-          _amount_cents: number;
-          _kind: string;
-          _note: string | null;
-          _linked_transaction_id?: string | null;
-        };
-        Returns: string;
-      };
-      unlink_shared_expense_transaction: { Args: { _id: string }; Returns: undefined };
-      delete_shared_expense: { Args: { _id: string }; Returns: undefined };
-      delete_shared_settlement: { Args: { _id: string }; Returns: undefined };
-
       accept_invitation: { Args: { _invitation: string }; Returns: string };
-      create_transfer: {
-        Args: {
-          _amount_cents: number;
-          _description?: string | null;
-          _destination_account: string;
-          _occurred_on: string;
-          _source_account: string;
-        };
-        Returns: string;
-      };
-      update_transfer: {
-        Args: {
-          _amount_cents: number;
-          _description?: string | null;
-          _destination_account: string;
-          _occurred_on: string;
-          _source_account: string;
-          _transfer: string;
-        };
-        Returns: undefined;
-      };
-      delete_transfer: { Args: { _transfer: string }; Returns: undefined };
+      advance_recurring_due: { Args: { _expected_due: string; _id: string }; Returns: string };
+      cancel_deadline: { Args: { _id: string }; Returns: undefined };
       category_root_kind: {
         Args: { _cat: string };
         Returns: Database["public"]["Enums"]["category_kind"];
       };
+      complete_deadline: { Args: { _id: string }; Returns: string };
+      confirm_recurring_item: { Args: { _expected_due: string; _id: string }; Returns: string };
       create_shared_space: { Args: { _name: string }; Returns: string };
-      create_starter_categories: {
-        Args: { _space: string };
-        Returns: undefined;
+      create_starter_categories: { Args: { _space: string }; Returns: undefined };
+      create_transfer: {
+        Args: {
+          _amount_cents: number;
+          _description?: string;
+          _destination_account: string;
+          _occurred_on: string;
+          _source_account: string;
+        };
+        Returns: string;
       };
-      current_email: { Args: never; Returns: string };
+      current_email: { Args: Record<PropertyKey, never>; Returns: string };
+      delete_investment_trade: { Args: { _trade: string }; Returns: undefined };
+      delete_shared_expense: { Args: { _id: string }; Returns: undefined };
+      delete_shared_settlement: { Args: { _id: string }; Returns: undefined };
+      delete_transfer: { Args: { _transfer: string }; Returns: undefined };
       has_space_role: {
         Args: {
           _roles: Database["public"]["Enums"]["space_role"][];
@@ -900,35 +1168,89 @@ export type Database = {
         Returns: boolean;
       };
       invite_to_space: {
-        Args: {
-          _email: string;
-          _role?: Database["public"]["Enums"]["space_role"];
-          _space: string;
-        };
+        Args: { _email: string; _role?: Database["public"]["Enums"]["space_role"]; _space: string };
         Returns: string;
       };
       is_personal_space: { Args: { _space: string }; Returns: boolean };
-      is_space_member: {
-        Args: { _space: string; _user: string };
-        Returns: boolean;
+      is_space_member: { Args: { _space: string; _user: string }; Returns: boolean };
+      next_recurring_date: {
+        Args: {
+          _current: string;
+          _frequency: Database["public"]["Enums"]["recurrence_frequency"];
+          _start: string;
+        };
+        Returns: string;
       };
-      shares_shared_space: {
-        Args: { _a: string; _b: string };
-        Returns: boolean;
+      record_investment_trade: {
+        Args: {
+          _account: string;
+          _amount_cents: number;
+          _description?: string;
+          _investment: string;
+          _kind: Database["public"]["Enums"]["investment_trade_kind"];
+          _occurred_on: string;
+          _quantity: number;
+        };
+        Returns: string;
       };
+      save_shared_expense: {
+        Args: {
+          _amount_cents: number;
+          _category_id: string;
+          _description: string;
+          _id: string;
+          _linked_transaction_id?: string;
+          _occurred_on: string;
+          _paid_by_user_id: string;
+          _shares: Json;
+          _space_id: string;
+          _split_mode: string;
+        };
+        Returns: string;
+      };
+      save_shared_settlement: {
+        Args: {
+          _amount_cents: number;
+          _from_user_id: string;
+          _id: string;
+          _kind: string;
+          _linked_transaction_id?: string;
+          _note: string;
+          _occurred_on: string;
+          _space_id: string;
+          _to_user_id: string;
+        };
+        Returns: string;
+      };
+      seed_space_categories: { Args: { _space: string }; Returns: undefined };
+      shares_shared_space: { Args: { _a: string; _b: string }; Returns: boolean };
+      unlink_shared_expense_transaction: { Args: { _id: string }; Returns: undefined };
+      update_transfer: {
+        Args: {
+          _amount_cents: number;
+          _description?: string;
+          _destination_account: string;
+          _occurred_on: string;
+          _source_account: string;
+          _transfer: string;
+        };
+        Returns: undefined;
+      };
+      validate_transfer: { Args: { _transfer: string }; Returns: undefined };
     };
     Enums: {
-      account_type: "checking" | "savings" | "card" | "cash" | "other";
+      account_type: "checking" | "savings" | "card" | "cash" | "other" | "brokerage";
       category_kind: "income" | "expense";
-      investment_type: "etf" | "stock" | "bond" | "fund" | "crypto" | "other";
+      deadline_status: "pending" | "completed" | "cancelled";
       debt_type: "mortgage" | "loan" | "financing" | "other";
+      investment_trade_kind: "buy" | "sell";
+      investment_type: "etf" | "stock" | "bond" | "fund" | "crypto" | "other";
       invitation_status: "pending" | "accepted" | "revoked";
+      recurrence_frequency: "weekly" | "monthly" | "yearly";
       space_kind: "personal" | "shared";
       space_role: "owner" | "member" | "viewer";
       tx_direction: "inflow" | "outflow";
-      tx_operation: "ordinary" | "transfer";
-      recurrence_frequency: "weekly" | "monthly" | "yearly";
-      deadline_status: "pending" | "completed" | "cancelled";
+      tx_operation: "ordinary" | "transfer" | "investment";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -950,9 +1272,7 @@ export type Tables<
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
     : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
       DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
       Row: infer R;
@@ -975,9 +1295,7 @@ export type TablesInsert<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Insert: infer I;
     }
@@ -999,9 +1317,7 @@ export type TablesUpdate<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Update: infer U;
     }
@@ -1023,9 +1339,7 @@ export type Enums<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
     : never) = never,
-> = DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
     ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
@@ -1039,26 +1353,30 @@ export type CompositeTypes<
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
     : never) = never,
-> = PublicCompositeTypeNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
     ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
     : never;
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {
-      account_type: ["checking", "savings", "card", "cash", "other"],
+      account_type: ["checking", "savings", "card", "cash", "other", "brokerage"],
       category_kind: ["income", "expense"],
+      deadline_status: ["pending", "completed", "cancelled"],
+      debt_type: ["mortgage", "loan", "financing", "other"],
+      investment_trade_kind: ["buy", "sell"],
+      investment_type: ["etf", "stock", "bond", "fund", "crypto", "other"],
       invitation_status: ["pending", "accepted", "revoked"],
+      recurrence_frequency: ["weekly", "monthly", "yearly"],
       space_kind: ["personal", "shared"],
       space_role: ["owner", "member", "viewer"],
       tx_direction: ["inflow", "outflow"],
-      tx_operation: ["ordinary", "transfer"],
-      recurrence_frequency: ["weekly", "monthly", "yearly"],
-      deadline_status: ["pending", "completed", "cancelled"],
+      tx_operation: ["ordinary", "transfer", "investment"],
     },
   },
 } as const;

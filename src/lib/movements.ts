@@ -2,8 +2,11 @@ import type { Direction } from "@/lib/finance";
 
 type OrdinaryMovement = {
   id: string;
-  /** Only ordinary movements are listed; transfer legs are shown through their transfer. */
-  operation_type: "ordinary" | "transfer";
+  /**
+   * Only ordinary movements are listed: transfer legs are shown through their transfer and
+   * investment movements through their trade.
+   */
+  operation_type: "ordinary" | "transfer" | "investment";
   account_id: string;
   direction: Direction;
   category_id: string | null;
@@ -17,6 +20,17 @@ type TransferMovement = {
   id: string;
   source_account_id: string;
   destination_account_id: string;
+  occurred_on: string;
+  created_at: string;
+  description: string | null;
+  amount_cents: number;
+};
+type TradeMovement = {
+  id: string;
+  account_id: string;
+  kind: "buy" | "sell";
+  investmentName: string;
+  quantity: number;
   occurred_on: string;
   created_at: string;
   description: string | null;
@@ -56,13 +70,16 @@ export function movementFilterFromSelection(selection: MovementSelection): Movem
 }
 
 export type MovementRow =
-  { kind: "ordinary"; data: OrdinaryMovement } | { kind: "transfer"; data: TransferMovement };
+  | { kind: "ordinary"; data: OrdinaryMovement }
+  | { kind: "transfer"; data: TransferMovement }
+  | { kind: "trade"; data: TradeMovement };
 
 export function buildMovementList(
   transactions: OrdinaryMovement[],
   transfers: TransferMovement[],
   categories: Category[],
   filter: MovementFilter = {},
+  trades: TradeMovement[] = [],
 ): MovementRow[] {
   const { accountId, direction = "all", categoryId = "all", from, to, query = "" } = filter;
   const normalizedQuery = query.toLowerCase();
@@ -95,7 +112,21 @@ export function buildMovementList(
           (t.description ?? "Trasferimento").toLowerCase().includes(normalizedQuery)),
     )
     .map((data) => ({ kind: "transfer" as const, data }));
-  return [...ordinary, ...transferRows].sort(
+  // Buys and sells move money between the brokerage account and an investment: like
+  // transfers they are neither income nor expenses, so category filters exclude them.
+  const tradeRows: MovementRow[] = trades
+    .filter(
+      (t) =>
+        (!accountId || t.account_id === accountId) &&
+        direction === "all" &&
+        categoryId === "all" &&
+        (!from || t.occurred_on >= from) &&
+        (!to || t.occurred_on <= to) &&
+        (!normalizedQuery ||
+          ((t.description ?? "") + " " + t.investmentName).toLowerCase().includes(normalizedQuery)),
+    )
+    .map((data) => ({ kind: "trade" as const, data }));
+  return [...ordinary, ...transferRows, ...tradeRows].sort(
     (a, b) =>
       b.data.occurred_on.localeCompare(a.data.occurred_on) ||
       b.data.created_at.localeCompare(a.data.created_at),

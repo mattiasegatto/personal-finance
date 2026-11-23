@@ -91,6 +91,7 @@ function Transactions() {
       to,
       query: q,
     }),
+    data.trades,
   );
   const { inflow, outflow } = movementTotals(list);
   const remove = async (t: Tx) => {
@@ -241,7 +242,28 @@ function Transactions() {
               </tr>
             )}
             {list.map((row) =>
-              row.kind === "transfer" ? (
+              row.kind === "trade" ? (
+                <tr key={row.data.id} className="border-b last:border-0" data-testid="trade-row">
+                  <td className="p-3 whitespace-nowrap">{dateFull(row.data.occurred_on)}</td>
+                  <td className="p-3">
+                    {row.data.description ||
+                      `${row.data.kind === "buy" ? "Acquisto" : "Vendita"} ${row.data.investmentName}`}
+                    <span className="block text-xs text-muted-foreground">
+                      {row.data.quantity.toLocaleString("it-IT", { maximumFractionDigits: 6 })}{" "}
+                      quote
+                    </span>
+                  </td>
+                  <td className="p-3 text-muted-foreground">Investimento</td>
+                  <td className="p-3">{accName(row.data.account_id)}</td>
+                  <td className="p-3 text-right font-medium whitespace-nowrap">
+                    {row.data.kind === "buy" ? "−" : "+"}
+                    {eur(row.data.amount_cents / 100)}
+                  </td>
+                  <td className="p-3 text-right text-xs whitespace-nowrap text-muted-foreground">
+                    Gestisci da Investimenti
+                  </td>
+                </tr>
+              ) : row.kind === "transfer" ? (
                 <tr key={row.data.id} className="border-b last:border-0" data-testid="transfer-row">
                   <td className="p-3 whitespace-nowrap">{dateFull(row.data.occurred_on)}</td>
                   <td className="p-3">{row.data.description || "Trasferimento"}</td>
