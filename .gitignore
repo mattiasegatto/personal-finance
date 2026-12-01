@@ -40,3 +40,6 @@ dist-ssr
 .wrangler/
 .cloudflare/
 .dev.vars*
+
+supabase/.branches/
+supabase/.temp/
