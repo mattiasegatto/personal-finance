@@ -16,7 +16,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { spacesQuery } from "@/lib/spaces";
-import { localDateISO, parseCents, selectableCategories } from "@/lib/finance";
+import { centsToInput, localDateISO, parseCents, selectableCategories } from "@/lib/finance";
+import { dateFull, monthLabel } from "@/lib/domain";
+import { money } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/spese-condivise")({
   loader: ({ context }) => context.queryClient.ensureQueryData(spacesQuery),
@@ -53,9 +55,12 @@ type Category = {
   parent_id: string | null;
   kind: "income" | "expense" | null;
 };
-const money = (c: number) =>
-  new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" }).format(c / 100);
 const today = localDateISO;
+/**
+ * Argomento RPC facoltativo: il database accetta NULL, ma i tipi generati da Supabase
+ * dichiarano sempre `string` per i parametri senza valore predefinito.
+ */
+const sqlNull = (value: string | undefined) => (value || null) as string;
 
 function SharedPage() {
   const { data: spacesData } = useSuspenseQuery(spacesQuery);
@@ -155,6 +160,8 @@ function SharedPage() {
     });
     return b;
   }, [expenses, settlements]);
+  // Chi è in sola lettura non può avere quote: compare solo se ha spese o saldi precedenti.
+  const participants = members.filter((m) => m.role !== "viewer" || m.user_id in balances);
   const debtors = members.filter((m) => (balances[m.user_id] ?? 0) < 0);
   const creditors = members.filter((m) => (balances[m.user_id] ?? 0) > 0);
   const suggestions = useMemo(() => {
@@ -163,13 +170,13 @@ function SharedPage() {
     const result: { from: string; to: string; amount: number }[] = [];
     let di = 0,
       ci = 0;
-    while (di < ds.length && ci < cs.length) {
-      const amount = Math.min(ds[di].left, cs[ci].left);
-      if (amount > 0) result.push({ from: ds[di].id, to: cs[ci].id, amount });
-      ds[di].left -= amount;
-      cs[ci].left -= amount;
-      if (ds[di].left === 0) di++;
-      if (cs[ci].left === 0) ci++;
+    for (let d = ds[di], c = cs[ci]; d && c; d = ds[di], c = cs[ci]) {
+      const amount = Math.min(d.left, c.left);
+      if (amount > 0) result.push({ from: d.id, to: c.id, amount });
+      d.left -= amount;
+      c.left -= amount;
+      if (d.left === 0) di++;
+      if (c.left === 0) ci++;
     }
     return result;
   }, [debtors, creditors, balances]);
@@ -282,7 +289,7 @@ function SharedPage() {
       ) : (
         <>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {members.map((m) => (
+            {participants.map((m) => (
               <section key={m.user_id} className="rounded-2xl border bg-card p-5">
                 <p className="font-medium">
                   {m.name}
@@ -336,7 +343,7 @@ function SharedPage() {
                   .reverse()
                   .map((m) => (
                     <SelectItem key={m} value={m}>
-                      {m}
+                      {monthLabel(m)}
                     </SelectItem>
                   ))}
               </SelectContent>
@@ -366,7 +373,7 @@ function SharedPage() {
                   <div className="min-w-0 flex-1">
                     <p className="font-medium">{e.description}</p>
                     <p className="text-xs text-muted-foreground">
-                      {e.occurred_on} · pagata da{" "}
+                      {dateFull(e.occurred_on)} · pagata da{" "}
                       {members.find((m) => m.user_id === e.paid_by_user_id)?.name ?? "—"} ·{" "}
                       {e.shares
                         .map(
@@ -398,7 +405,14 @@ function SharedPage() {
                       size="icon"
                       variant="ghost"
                       aria-label="Annulla spesa"
-                      onClick={() => removeExpense.mutate(e.id)}
+                      onClick={() => {
+                        if (
+                          confirm(
+                            `Annullare la spesa "${e.description}"? I saldi tra i partecipanti verranno ricalcolati.`,
+                          )
+                        )
+                          removeExpense.mutate(e.id);
+                      }}
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
@@ -424,7 +438,7 @@ function SharedPage() {
                     <ArrowRight className="mx-2 inline h-3 w-3" />
                     <strong>{members.find((m) => m.user_id === s.to_user_id)?.name}</strong>
                     <span className="ml-2 text-muted-foreground">
-                      {s.note ?? s.kind} · {s.occurred_on}
+                      {s.note ?? s.kind} · {dateFull(s.occurred_on)}
                     </span>
                   </span>
                   <strong className="num">{money(s.amount_cents)}</strong>
@@ -446,7 +460,14 @@ function SharedPage() {
                       size="icon"
                       variant="ghost"
                       aria-label="Annulla rimborso"
-                      onClick={() => removeSettlement.mutate(s.id)}
+                      onClick={() => {
+                        if (
+                          confirm(
+                            "Annullare questo rimborso? I saldi tra i partecipanti verranno ricalcolati.",
+                          )
+                        )
+                          removeSettlement.mutate(s.id);
+                      }}
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
@@ -530,8 +551,8 @@ function ExpenseDialog({
   members: Member[];
   categories: Category[];
   uid: string;
-  personalSpaceId?: string;
-  initial?: Expense;
+  personalSpaceId: string | undefined;
+  initial: Expense | undefined;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -554,9 +575,7 @@ function ExpenseDialog({
   const [linkedTransaction, setLinkedTransaction] = useState(initial?.linked_transaction_id ?? "");
   const [date, setDate] = useState(initial?.occurred_on ?? today()),
     [description, setDescription] = useState(initial?.description ?? ""),
-    [amount, setAmount] = useState(
-      initial ? (initial.amount_cents / 100).toFixed(2).replace(".", ",") : "",
-    ),
+    [amount, setAmount] = useState(initial ? centsToInput(initial.amount_cents) : ""),
     [payer, setPayer] = useState(initial?.paid_by_user_id ?? uid),
     [category, setCategory] = useState(
       initial?.category_id ?? categories.find((c) => c.parent_id)?.id ?? categories[0]?.id ?? "",
@@ -564,23 +583,23 @@ function ExpenseDialog({
     [shares, setShares] = useState<Record<string, string>>(
       initial
         ? Object.fromEntries(
-            initial.shares.map((s) => [
-              s.member_user_id,
-              (s.amount_cents / 100).toFixed(2).replace(".", ","),
-            ]),
+            initial.shares.map((s) => [s.member_user_id, centsToInput(s.amount_cents)]),
           )
         : {},
     ),
     [busy, setBusy] = useState(false);
   const cents = parseCents(amount);
   const equal = active.length && cents !== null ? Math.floor(cents / active.length) : 0;
-  const split = active.map((m, i) => ({
-    member_user_id: m.user_id,
-    amount_cents:
-      shares[m.user_id] === undefined
-        ? equal + (cents !== null && i < cents % active.length ? 1 : 0)
-        : (parseCents(shares[m.user_id]) ?? -1),
-  }));
+  const split = active.map((m, i) => {
+    const share = shares[m.user_id];
+    return {
+      member_user_id: m.user_id,
+      amount_cents:
+        share === undefined
+          ? equal + (cents !== null && i < cents % active.length ? 1 : 0)
+          : (parseCents(share) ?? -1),
+    };
+  });
   const save = async (e: FormEvent) => {
     e.preventDefault();
     if (!cents || cents <= 0 || !description.trim() || !category) return;
@@ -603,7 +622,7 @@ function ExpenseDialog({
       }
     }
     const { error } = await supabase.rpc("save_shared_expense", {
-      _id: initial?.id ?? null,
+      _id: sqlNull(initial?.id),
       _space_id: spaceId,
       _occurred_on: date,
       _description: description.trim(),
@@ -612,7 +631,7 @@ function ExpenseDialog({
       _paid_by_user_id: payer,
       _split_mode: Object.keys(shares).length ? "amount" : "equal",
       _shares: split,
-      _linked_transaction_id: linkedTransaction || null,
+      ...(linkedTransaction && { _linked_transaction_id: linkedTransaction }),
     });
     setBusy(false);
     if (error) toast.error(error.message);
@@ -697,7 +716,8 @@ function ExpenseDialog({
               <SelectItem value="none">Nessun collegamento</SelectItem>
               {(txQuery.data ?? []).map((t) => (
                 <SelectItem key={t.id} value={t.id}>
-                  {t.occurred_on} · {t.description || "Uscita"} · {money(Number(t.amount_cents))}
+                  {dateFull(t.occurred_on)} · {t.description || "Uscita"} ·{" "}
+                  {money(Number(t.amount_cents))}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -720,7 +740,7 @@ function ExpenseDialog({
               <Input
                 value={
                   shares[m.user_id] ??
-                  (cents !== null ? (split[i].amount_cents / 100).toFixed(2).replace(".", ",") : "")
+                  (cents !== null ? centsToInput(split[i]?.amount_cents ?? 0) : "")
                 }
                 onChange={(e) => setShares((old) => ({ ...old, [m.user_id]: e.target.value }))}
                 placeholder="0,00"
@@ -761,8 +781,8 @@ function SettlementDialog({
   members: Member[];
   balances: Record<string, number>;
   uid: string;
-  personalSpaceId?: string;
-  initial?: Settlement;
+  personalSpaceId: string | undefined;
+  initial: Settlement | undefined;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -778,11 +798,11 @@ function SettlementDialog({
     [date, setDate] = useState(initial?.occurred_on ?? today()),
     [amount, setAmount] = useState(
       initial
-        ? (initial.amount_cents / 100).toFixed(2).replace(".", ",")
+        ? centsToInput(initial.amount_cents)
         : debtor && creditor
-          ? (Math.min(-(balances[debtor.user_id] ?? 0), balances[creditor.user_id] ?? 0) / 100)
-              .toFixed(2)
-              .replace(".", ",")
+          ? centsToInput(
+              Math.min(-(balances[debtor.user_id] ?? 0), balances[creditor.user_id] ?? 0),
+            )
           : "",
     ),
     [note, setNote] = useState(initial?.note ?? ""),
@@ -809,15 +829,15 @@ function SettlementDialog({
     if (!cents || cents <= 0 || from === to) return;
     setBusy(true);
     const { error } = await supabase.rpc("save_shared_settlement", {
-      _id: initial?.id ?? null,
+      _id: sqlNull(initial?.id),
       _space_id: spaceId,
       _occurred_on: date,
       _from_user_id: from,
       _to_user_id: to,
       _amount_cents: cents,
       _kind: initial?.kind ?? "rimborso",
-      _note: note.trim() || null,
-      _linked_transaction_id: linkedTransaction || null,
+      _note: sqlNull(note.trim()),
+      ...(linkedTransaction && { _linked_transaction_id: linkedTransaction }),
     });
     setBusy(false);
     if (error) toast.error(error.message);
@@ -890,7 +910,8 @@ function SettlementDialog({
               <SelectItem value="none">Nessun collegamento</SelectItem>
               {(txQuery.data ?? []).map((t) => (
                 <SelectItem key={t.id} value={t.id}>
-                  {t.occurred_on} · {t.description || "Uscita"} · {money(Number(t.amount_cents))}
+                  {dateFull(t.occurred_on)} · {t.description || "Uscita"} ·{" "}
+                  {money(Number(t.amount_cents))}
                 </SelectItem>
               ))}
             </SelectContent>

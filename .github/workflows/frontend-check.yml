@@ -8,6 +8,7 @@ on:
   pull_request:
     branches:
       - main
+      - migration/standalone-stack
 
 permissions:
   contents: read
@@ -45,6 +46,9 @@ jobs:
 
       - name: Run ESLint
         run: bun run lint
+
+      - name: Check types
+        run: bunx tsc --noEmit
 
       - name: Run Vitest
         run: bun run test

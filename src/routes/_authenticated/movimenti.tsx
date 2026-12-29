@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { eur, dateFull } from "@/lib/domain";
+import { countLabel } from "@/lib/format";
 import {
   centsToInput,
   errMsg,
@@ -41,9 +42,9 @@ import {
 export const Route = createFileRoute("/_authenticated/movimenti")({
   head: () => ({
     meta: [
-      { title: "Movimenti — Fondo" },
+      { title: "Movimenti — Personal Finance" },
       { name: "description", content: "Entrate e uscite del tuo spazio finanziario personale." },
-      { property: "og:title", content: "Movimenti — Fondo" },
+      { property: "og:title", content: "Movimenti — Personal Finance" },
       {
         property: "og:description",
         content: "Entrate e uscite del tuo spazio finanziario personale.",
@@ -218,7 +219,9 @@ function Transactions() {
         <span>
           Uscite <strong>{eur(outflow / 100)}</strong>
         </span>
-        <span className="text-muted-foreground">{list.length} movimenti</span>
+        <span className="text-muted-foreground">
+          {countLabel(list.length, "movimento", "movimenti")}
+        </span>
       </div>
 
       <div className="overflow-x-auto rounded-2xl border bg-card">
@@ -300,7 +303,7 @@ function Transactions() {
                         }
                       }}
                     >
-                      Annulla
+                      Annulla trasferimento
                     </Button>
                   </td>
                 </tr>
@@ -560,7 +563,7 @@ function TransferDialog({
       _destination_account: destination,
       _amount_cents: cents,
       _occurred_on: date,
-      _description: desc.trim() || null,
+      ...(desc.trim() && { _description: desc.trim() }),
     };
     const result = transfer
       ? await supabase.rpc("update_transfer", { _transfer: transfer.id, ...args })

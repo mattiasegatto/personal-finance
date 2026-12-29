@@ -23,11 +23,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { financeQuery, errMsg, localDateISO, parseCents, type Direction } from "@/lib/finance";
+import { money } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/scadenze")({
   head: () => ({
     meta: [
-      { title: "Scadenze — Fondo" },
+      { title: "Scadenze — Personal Finance" },
       { name: "description", content: "Pianifica e monitora pagamenti e incassi futuri." },
     ],
   }),
@@ -55,8 +56,6 @@ type Deadline = {
 const today = localDateISO;
 const dateText = (s: string) =>
   new Intl.DateTimeFormat("it-IT", { dateStyle: "medium" }).format(new Date(s + "T12:00:00"));
-const money = (c: number, currency: string) =>
-  new Intl.NumberFormat("it-IT", { style: "currency", currency }).format(c / 100);
 
 function Deadlines() {
   const { data } = useSuspenseQuery(financeQuery);

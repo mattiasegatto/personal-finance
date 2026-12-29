@@ -35,13 +35,13 @@ import {
 export const Route = createFileRoute("/_authenticated/conti")({
   head: () => ({
     meta: [
-      { title: "Conti e carte — Fondo" },
+      { title: "Conti e carte — Personal Finance" },
       {
         name: "description",
         content:
           "Conti e carte nel tuo spazio finanziario personale, con saldi calcolati dai movimenti.",
       },
-      { property: "og:title", content: "Conti e carte — Fondo" },
+      { property: "og:title", content: "Conti e carte — Personal Finance" },
       {
         property: "og:description",
         content:

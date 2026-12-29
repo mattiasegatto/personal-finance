@@ -43,9 +43,12 @@ Il branch operativo è `migration/standalone-stack`. Il database usa Supabase Po
 - [x] Verifica funzionale interfaccia ↔ database su stack locale (17/11/2026): 5 difetti corretti con regressioni, 3 decisioni di prodotto aperte. Dettagli in `docs/verification/2026-11-17-verifica-funzionale.md`.
 - [x] Categorie fisse: set predefinito uguale per ogni spazio (gli spazi condivisi ricevono solo le spese), creato automaticamente e non modificabile dai client. Sostituisce la personalizzazione delle categorie prevista in origine.
 - [x] Elenco definitivo delle categorie (v1, 18/11/2026): 4 gruppi di entrate e 13 di spese, 63 sottocategorie. Le categorie provvisorie sono state trasformate al loro posto, senza toccare movimenti, ricorrenze, scadenze e spese condivise. La rata di mutuo e finanziamenti si registra interamente come spesa.
+- [x] Conto titoli con acquisto e vendita di quote (18-23/11/2026): la liquidità non investita conta nella "Liquidità"; acquisti e vendite non sono entrate né spese.
+- [x] Osservazioni minori della verifica funzionale chiuse (29/12/2026): testi, formati numerici, conferme di annullamento. Zero errori TypeScript, con controllo dei tipi nella CI.
 
 ## Lavori in corso
 
+- [ ] Provare conto titoli, acquisti e vendite dall'interfaccia sullo stack Supabase locale.
 - [ ] Eseguire una revisione indipendente finale di trigger, policy RLS, grant, RPC e vincoli cross-space.
 - [ ] Verificare il ripristino end-to-end su un progetto Supabase separato.
 

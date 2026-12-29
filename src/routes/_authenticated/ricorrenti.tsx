@@ -23,11 +23,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { financeQuery, errMsg, localDateISO, parseCents, type Direction } from "@/lib/finance";
+import { money } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/ricorrenti")({
   head: () => ({
     meta: [
-      { title: "Redditi e spese ricorrenti — Fondo" },
+      { title: "Redditi e spese ricorrenti — Personal Finance" },
       {
         name: "description",
         content: "Pianifica entrate e uscite ricorrenti senza registrarle automaticamente.",
@@ -57,8 +58,6 @@ type Recurrence = {
   end_on: string | null;
   active: boolean;
 };
-const money = (c: number, currency: string) =>
-  new Intl.NumberFormat("it-IT", { style: "currency", currency }).format(c / 100);
 const dateLabel = (s: string) =>
   new Intl.DateTimeFormat("it-IT", { dateStyle: "medium" }).format(new Date(s + "T12:00:00"));
 

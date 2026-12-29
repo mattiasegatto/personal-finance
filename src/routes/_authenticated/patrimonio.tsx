@@ -3,11 +3,12 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { accountGroup, financeQuery, errMsg } from "@/lib/finance";
 import { eur } from "@/lib/domain";
 import { PageHeader } from "@/components/page";
+import { money } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/patrimonio")({
   head: () => ({
     meta: [
-      { title: "Patrimonio — Fondo" },
+      { title: "Patrimonio — Personal Finance" },
       {
         name: "description",
         content:
@@ -32,10 +33,6 @@ type CurrencyTotal = {
   investments: number;
   debts: number;
 };
-const money = (cents: number, currency: string) =>
-  new Intl.NumberFormat("it-IT", { style: "currency", currency, maximumFractionDigits: 2 }).format(
-    cents / 100,
-  );
 
 function NetWorth() {
   const { data } = useSuspenseQuery(financeQuery);
