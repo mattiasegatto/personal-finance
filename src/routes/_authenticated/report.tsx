@@ -11,11 +11,12 @@ import {
 } from "@/components/ui/select";
 import { financeQuery, errMsg } from "@/lib/finance";
 import { buildReport, monthKey, monthTitle } from "@/lib/reports";
+import { money, percent } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/report")({
   head: () => ({
     meta: [
-      { title: "Report e analisi — Fondo" },
+      { title: "Report e analisi — Personal Finance" },
       {
         name: "description",
         content: "Analisi dei flussi finanziari e delle spese per categoria.",
@@ -32,11 +33,6 @@ export const Route = createFileRoute("/_authenticated/report")({
 });
 
 type Finance = Awaited<ReturnType<NonNullable<typeof financeQuery.queryFn>>>;
-
-const money = (cents: number, currency: string) =>
-  new Intl.NumberFormat("it-IT", { style: "currency", currency, maximumFractionDigits: 2 }).format(
-    cents / 100,
-  );
 
 function Reports() {
   const { data } = useSuspenseQuery(financeQuery);
@@ -92,7 +88,7 @@ function Reports() {
             <Metric label="Entrate nel periodo" value={report.income} currency={currency} />
             <Metric label="Uscite nel periodo" value={report.expenses} currency={currency} />
             <Metric label="Saldo netto" value={report.net} currency={currency} />
-            <Metric label="Tasso di risparmio" value={report.savingsRate} suffix="%" />
+            <Metric label="Tasso di risparmio" value={report.savingsRate} />
           </div>
 
           <section className="mt-6 rounded-2xl border bg-card p-5">
@@ -164,7 +160,7 @@ function Reports() {
                         />
                       </div>
                       <p className="mt-1 text-right text-xs text-muted-foreground">
-                        {report.expenses ? ((c.amount / report.expenses) * 100).toFixed(1) : "0.0"}%
+                        {percent(report.expenses ? (c.amount / report.expenses) * 100 : 0)}
                       </p>
                     </div>
                   ))}
@@ -206,22 +202,12 @@ function Reports() {
   );
 }
 
-function Metric({
-  label,
-  value,
-  currency,
-  suffix,
-}: {
-  label: string;
-  value: number;
-  currency?: string;
-  suffix?: string;
-}) {
+function Metric({ label, value, currency }: { label: string; value: number; currency?: string }) {
   return (
     <section className="rounded-2xl border bg-card p-5">
       <p className="text-sm text-muted-foreground">{label}</p>
       <p className="num mt-2 text-2xl font-semibold">
-        {currency ? money(value, currency) : `${value.toFixed(1)}${suffix ?? ""}`}
+        {currency ? money(value, currency) : percent(value)}
       </p>
     </section>
   );

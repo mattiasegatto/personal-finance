@@ -38,6 +38,8 @@ Isolamento verificato: B e C non vedono conti, movimenti, investimenti o debiti 
 
 ## Osservazioni minori
 
+_Aggiornamento del 29/12/2026:_ risolte tutte tranne gli avvisi ESLint. Formati centralizzati in `src/lib/format.ts`, errori di tipo azzerati e controllo dei tipi aggiunto alla CI. Anche l'annullamento di spese condivise e rimborsi ora chiede conferma.
+
 - Intestazione "Prototipo · dati dimostrativi" e titoli di pagina "Fondo" non più coerenti con un'app che usa dati reali.
 - Formati non uniformi: alcune pagine mostrano "2650,81 €" e altre "2.398,40 €"; quantità e percentuali con il punto decimale ("10.5", "55.0%"); debito nullo mostrato come "-0,00 €"; "1 elementi".
 - Le card dei saldi delle spese condivise includono anche i membri in sola lettura, che non possono avere quote.

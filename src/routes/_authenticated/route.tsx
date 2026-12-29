@@ -21,9 +21,6 @@ function AuthenticatedLayout() {
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="flex h-14 items-center gap-3 border-b px-4">
             <SidebarTrigger />
-            <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium text-accent-foreground">
-              Prototipo · dati dimostrativi
-            </span>
           </header>
           <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 md:px-8">
             <Outlet />

@@ -4,16 +4,17 @@ import { PageHeader } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { financeQuery, errMsg } from "@/lib/finance";
 import { summarize } from "@/lib/dashboard";
+import { money } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/")({
   head: () => ({
     meta: [
-      { title: "Dashboard — Fondo, finanze personali" },
+      { title: "Dashboard — Personal Finance" },
       {
         name: "description",
         content: "Panoramica aggiornata di patrimonio, liquidità e flussi del mese.",
       },
-      { property: "og:title", content: "Dashboard — Fondo" },
+      { property: "og:title", content: "Dashboard — Personal Finance" },
       {
         property: "og:description",
         content: "Panoramica aggiornata delle tue finanze personali.",
@@ -28,13 +29,6 @@ export const Route = createFileRoute("/_authenticated/")({
     </div>
   ),
 });
-
-const money = (cents: number, currency: string) =>
-  new Intl.NumberFormat("it-IT", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 2,
-  }).format(cents / 100);
 
 const monthName = (date: Date) =>
   new Intl.DateTimeFormat("it-IT", { month: "long", year: "numeric" }).format(date);

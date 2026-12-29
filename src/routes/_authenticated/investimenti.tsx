@@ -24,12 +24,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { eur, dateFull } from "@/lib/domain";
+import { countLabel } from "@/lib/format";
 import { centsToInput, errMsg, financeQuery, localDateISO, parseCents } from "@/lib/finance";
 
 export const Route = createFileRoute("/_authenticated/investimenti")({
   head: () => ({
     meta: [
-      { title: "Investimenti e debiti — Fondo" },
+      { title: "Investimenti e debiti — Personal Finance" },
       {
         name: "description",
         content: "Gestione manuale degli investimenti e dei debiti finanziari.",
@@ -125,7 +126,9 @@ function Investments() {
       <section className="mb-8">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-xl font-semibold">Investimenti</h2>
-          <span className="text-sm text-muted-foreground">{investments.length} elementi</span>
+          <span className="text-sm text-muted-foreground">
+            {countLabel(investments.length, "elemento", "elementi")}
+          </span>
         </div>
         {investments.length === 0 ? (
           <Empty>Non hai ancora registrato investimenti.</Empty>
@@ -227,7 +230,9 @@ function Investments() {
         <section className="mb-8">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-xl font-semibold">Operazioni</h2>
-            <span className="text-sm text-muted-foreground">{data.trades.length} operazioni</span>
+            <span className="text-sm text-muted-foreground">
+              {countLabel(data.trades.length, "operazione", "operazioni")}
+            </span>
           </div>
           <div className="overflow-x-auto rounded-xl border bg-card">
             <table className="w-full text-sm">
@@ -303,7 +308,9 @@ function Investments() {
       <section>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-xl font-semibold">Debiti finanziari</h2>
-          <span className="text-sm text-muted-foreground">{debts.length} elementi</span>
+          <span className="text-sm text-muted-foreground">
+            {countLabel(debts.length, "elemento", "elementi")}
+          </span>
         </div>
         {debts.length === 0 ? (
           <Empty>Non hai ancora registrato mutui, prestiti o finanziamenti.</Empty>

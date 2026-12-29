@@ -69,21 +69,25 @@ export function movementFilterFromSelection(selection: MovementSelection): Movem
   };
 }
 
-export type MovementRow =
-  | { kind: "ordinary"; data: OrdinaryMovement }
-  | { kind: "transfer"; data: TransferMovement }
+/** Le righe conservano il tipo completo dei record ricevuti, così la pagina può modificarli. */
+export type MovementRow<
+  O extends OrdinaryMovement = OrdinaryMovement,
+  T extends TransferMovement = TransferMovement,
+> =
+  | { kind: "ordinary"; data: O }
+  | { kind: "transfer"; data: T }
   | { kind: "trade"; data: TradeMovement };
 
-export function buildMovementList(
-  transactions: OrdinaryMovement[],
-  transfers: TransferMovement[],
+export function buildMovementList<O extends OrdinaryMovement, T extends TransferMovement>(
+  transactions: O[],
+  transfers: T[],
   categories: Category[],
   filter: MovementFilter = {},
   trades: TradeMovement[] = [],
-): MovementRow[] {
+): MovementRow<O, T>[] {
   const { accountId, direction = "all", categoryId = "all", from, to, query = "" } = filter;
   const normalizedQuery = query.toLowerCase();
-  const ordinary: MovementRow[] = transactions
+  const ordinary: MovementRow<O, T>[] = transactions
     .filter(
       (t) =>
         t.operation_type === "ordinary" &&
@@ -98,7 +102,7 @@ export function buildMovementList(
           ((t.description ?? "") + " " + t.categoryLabel).toLowerCase().includes(normalizedQuery)),
     )
     .map((data) => ({ kind: "ordinary" as const, data }));
-  const transferRows: MovementRow[] = transfers
+  const transferRows: MovementRow<O, T>[] = transfers
     .filter(
       (t) =>
         (!accountId ||
@@ -114,7 +118,7 @@ export function buildMovementList(
     .map((data) => ({ kind: "transfer" as const, data }));
   // Buys and sells move money between the brokerage account and an investment: like
   // transfers they are neither income nor expenses, so category filters exclude them.
-  const tradeRows: MovementRow[] = trades
+  const tradeRows: MovementRow<O, T>[] = trades
     .filter(
       (t) =>
         (!accountId || t.account_id === accountId) &&
